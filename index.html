@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="indigo">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TaskPulse Ultra - Pro Productivity & Task Suite</title>
+  <meta name="description" content="State-driven task management application with Eisenhower Matrix, Pomodoro Timer, Sound FX, Analytics, and Persistence.">
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Canvas Confetti Overlay -->
+  <canvas id="confetti-canvas" class="confetti-canvas"></canvas>
+
+  <div id="app" class="app-container">
+    
+    <!-- Top Navigation Header -->
+    <header class="app-header">
+      <div class="header-left">
+        <div class="logo">
+          <div class="logo-icon"><i class="fa-solid fa-bolt-lightning"></i></div>
+          <div class="logo-text">
+            <h1>TaskPulse <span class="logo-sub">Ultra</span></h1>
+            <span class="badge-tag glow">v2.0</span>
+          </div>
+        </div>
+
+        <!-- View Switcher Tabs -->
+        <div class="view-mode-tabs">
+          <button class="view-tab active" data-view="list" title="Standard Task Feed">
+            <i class="fa-solid fa-list-check"></i> <span class="tab-label">Tasks</span>
+          </button>
+          <button class="view-tab" data-view="eisenhower" title="Eisenhower Priority Matrix">
+            <i class="fa-solid fa-table-cells-large"></i> <span class="tab-label">Matrix</span>
+          </button>
+          <button class="view-tab" data-view="analytics" title="Productivity Analytics & Insights">
+            <i class="fa-solid fa-chart-pie"></i> <span class="tab-label">Analytics</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="header-center">
+        <div class="global-search-container">
+          <i class="fa-solid fa-magnifying-glass search-icon"></i>
+          <input type="text" id="search-input" placeholder="Search tasks, subtasks... (Ctrl + K)" autocomplete="off">
+          <button id="clear-search-btn" class="icon-btn search-clear-btn hidden" title="Clear search">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+          <kbd class="keyboard-shortcut">Ctrl K</kbd>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <!-- Pomodoro Quick Trigger -->
+        <button id="open-pomodoro-btn" class="secondary-btn pomodoro-trigger" title="Open Focus Timer">
+          <i class="fa-solid fa-stopwatch text-accent"></i> <span id="pomo-timer-badge">25:00</span>
+        </button>
+
+        <!-- Sound Audio FX Switcher -->
+        <button id="sound-toggle-btn" class="icon-header-btn" title="Toggle Sound FX (On/Off)">
+          <i class="fa-solid fa-volume-high sound-on-icon"></i>
+          <i class="fa-solid fa-volume-xmark sound-off-icon hidden"></i>
+        </button>
+
+        <!-- Theme Selector Menu -->
+        <div class="theme-selector-wrapper">
+          <select id="theme-select" class="theme-select" title="Choose UI Theme">
+            <option value="indigo">🌌 Midnight Indigo</option>
+            <option value="cyberpunk">⚡ Cyberpunk Neon</option>
+            <option value="sunset">🌅 Sunset Violet</option>
+            <option value="emerald">🌿 Emerald Light</option>
+          </select>
+        </div>
+
+        <div class="header-actions">
+          <button id="export-btn" class="secondary-btn" title="Export tasks backup">
+            <i class="fa-solid fa-download"></i> <span class="btn-label">Export</span>
+          </button>
+          <button id="import-btn" class="secondary-btn" title="Import tasks JSON">
+            <i class="fa-solid fa-upload"></i> <span class="btn-label">Import</span>
+          </button>
+          <input type="file" id="import-file-input" accept=".json" style="display: none;">
+        </div>
+      </div>
+    </header>
+
+    <!-- Motivational Quote Banner -->
+    <div class="quote-banner" id="quote-banner">
+      <i class="fa-solid fa-quote-left quote-icon"></i>
+      <span id="quote-text">"Action is the foundational key to all success."</span>
+      <span id="quote-author" class="quote-author">— Pablo Picasso</span>
+    </div>
+
+    <!-- Main Content Grid -->
+    <div class="main-layout">
+      
+      <!-- Sidebar / Navigation & Widgets -->
+      <aside class="sidebar">
+        
+        <!-- Quick Add Hero Button -->
+        <div class="sidebar-section">
+          <button id="open-new-modal-btn" class="primary-btn full-width add-task-hero-btn">
+            <i class="fa-solid fa-plus"></i> New Task <kbd class="kbd-sub">N</kbd>
+          </button>
+        </div>
+
+        <!-- Status Filters Nav -->
+        <nav class="sidebar-section nav-section">
+          <div class="section-title">Status</div>
+          <ul class="filter-list" id="status-filter-list">
+            <li class="filter-item active" data-filter="all">
+              <span class="filter-label"><i class="fa-solid fa-inbox"></i> All Tasks</span>
+              <span class="count-pill" id="count-all">0</span>
+            </li>
+            <li class="filter-item" data-filter="active">
+              <span class="filter-label"><i class="fa-regular fa-circle-dot"></i> Active</span>
+              <span class="count-pill" id="count-active">0</span>
+            </li>
+            <li class="filter-item" data-filter="completed">
+              <span class="filter-label"><i class="fa-solid fa-circle-check"></i> Completed</span>
+              <span class="count-pill" id="count-completed">0</span>
+            </li>
+          </ul>
+        </nav>
+
+        <!-- Priorities Nav -->
+        <div class="sidebar-section">
+          <div class="section-title">Priority</div>
+          <ul class="filter-list" id="priority-filter-list">
+            <li class="filter-item" data-priority="high">
+              <span class="filter-label"><span class="priority-dot high"></span> High Priority</span>
+              <span class="count-pill" id="count-high">0</span>
+            </li>
+            <li class="filter-item" data-priority="medium">
+              <span class="filter-label"><span class="priority-dot medium"></span> Medium Priority</span>
+              <span class="count-pill" id="count-medium">0</span>
+            </li>
+            <li class="filter-item" data-priority="low">
+              <span class="filter-label"><span class="priority-dot low"></span> Low Priority</span>
+              <span class="count-pill" id="count-low">0</span>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Categories / Tags Section -->
+        <div class="sidebar-section">
+          <div class="section-header">
+            <div class="section-title">Categories</div>
+            <button id="add-category-btn" class="icon-btn small" title="Add Category">
+              <i class="fa-solid fa-plus"></i>
+            </button>
+          </div>
+          <ul class="filter-list category-list" id="category-filter-list">
+            <!-- Categories injected dynamically -->
+          </ul>
+        </div>
+
+        <!-- Progress / Stats Widget -->
+        <div class="sidebar-section stats-card">
+          <div class="stats-card-header">
+            <span>Overall Progress</span>
+            <strong id="completion-percentage">0%</strong>
+          </div>
+          <div class="progress-bar-container">
+            <div class="progress-bar-fill" id="overall-progress-fill" style="width: 0%;"></div>
+          </div>
+          <div class="stats-footer">
+            <span id="completed-vs-total">0 of 0 done</span>
+            <span class="streak-badge"><i class="fa-solid fa-fire text-amber"></i> <span id="streak-count">1</span> Day Streak</span>
+          </div>
+        </div>
+
+      </aside>
+
+      <!-- Main Feed Content Area -->
+      <main class="content-area">
+        
+        <!-- VIEW 1: Standard List View -->
+        <div id="view-list-container" class="view-container">
+          <!-- Inline Quick Task Input Bar -->
+          <section class="quick-add-section card">
+            <form id="quick-add-form" class="quick-add-form">
+              <div class="quick-add-input-wrapper">
+                <i class="fa-solid fa-bolt quick-add-icon"></i>
+                <input type="text" id="quick-task-title" placeholder="What is your next focus? (Press Enter)" required autocomplete="off">
+              </div>
+              
+              <div class="quick-add-controls">
+                <select id="quick-task-category" class="select-pill" title="Category"></select>
+                <select id="quick-task-priority" class="select-pill" title="Priority">
+                  <option value="low">Low Priority</option>
+                  <option value="medium" selected>Medium Priority</option>
+                  <option value="high">High Priority</option>
+                </select>
+                <input type="date" id="quick-task-date" class="date-pill" title="Due Date">
+                <button type="submit" class="primary-btn add-btn"><i class="fa-solid fa-plus"></i> Add Task</button>
+              </div>
+            </form>
+          </section>
+
+          <!-- View Controls & Batch Toolbar -->
+          <section class="toolbar-section">
+            <div class="toolbar-left">
+              <h2 id="view-title" class="view-title">All Tasks</h2>
+              <span id="visible-count-badge" class="visible-count">Showing 0 tasks</span>
+            </div>
+
+            <div class="toolbar-right">
+              <div class="sort-wrapper">
+                <label for="sort-select" class="sort-label"><i class="fa-solid fa-arrow-down-short-wide"></i> Sort:</label>
+                <select id="sort-select" class="select-custom">
+                  <option value="created-desc">Newest First</option>
+                  <option value="created-asc">Oldest First</option>
+                  <option value="dueDate-asc">Due Date (Earliest)</option>
+                  <option value="priority-desc">Priority (High to Low)</option>
+                  <option value="title-asc">Alphabetical (A-Z)</option>
+                </select>
+              </div>
+
+              <div class="batch-actions">
+                <button id="clear-completed-btn" class="ghost-btn danger-text" title="Clear all completed tasks">
+                  <i class="fa-solid fa-trash-can"></i> Clear Completed
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Active Filter Indicator Bar -->
+          <div id="active-filters-bar" class="active-filters-bar hidden">
+            <span class="active-filters-label">Active Filters:</span>
+            <div id="filter-chips-container" class="filter-chips"></div>
+            <button id="reset-all-filters-btn" class="text-link-btn">Reset All</button>
+          </div>
+
+          <!-- Task List Feed (Event Delegated Container) -->
+          <section class="task-list-wrapper">
+            <ul id="task-list" class="task-list" aria-label="Task List"></ul>
+
+            <div id="empty-state" class="empty-state hidden">
+              <div class="empty-illustration">
+                <i class="fa-solid fa-square-check"></i>
+              </div>
+              <h3 id="empty-title">All caught up!</h3>
+              <p id="empty-subtitle">You have no tasks matching this filter. Relax or add a new task!</p>
+              <button id="empty-action-btn" class="secondary-btn margin-top-sm">
+                <i class="fa-solid fa-plus"></i> Create New Task
+              </button>
+            </div>
+          </section>
+        </div>
+
+        <!-- VIEW 2: Eisenhower Priority Matrix View -->
+        <div id="view-eisenhower-container" class="view-container hidden">
+          <div class="matrix-header">
+            <h2><i class="fa-solid fa-table-cells-large"></i> Eisenhower Priority Matrix</h2>
+            <p>Organize tasks by urgency and importance to maximize focus.</p>
+          </div>
+
+          <div class="eisenhower-grid">
+            <!-- Quadrant 1: Urgent & Important -->
+            <div class="matrix-quadrant q1" data-quadrant="high-urgent">
+              <div class="quadrant-header">
+                <span class="quad-badge q1-badge">Q1: DO FIRST</span>
+                <h3>High Priority & Urgent</h3>
+              </div>
+              <ul class="quadrant-task-list" id="quadrant-q1"></ul>
+            </div>
+
+            <!-- Quadrant 2: Not Urgent but Important -->
+            <div class="matrix-quadrant q2" data-quadrant="high-later">
+              <div class="quadrant-header">
+                <span class="quad-badge q2-badge">Q2: SCHEDULE</span>
+                <h3>High Priority (Long-term)</h3>
+              </div>
+              <ul class="quadrant-task-list" id="quadrant-q2"></ul>
+            </div>
+
+            <!-- Quadrant 3: Urgent but Not Important -->
+            <div class="matrix-quadrant q3" data-quadrant="med-urgent">
+              <div class="quadrant-header">
+                <span class="quad-badge q3-badge">Q3: DELEGATE</span>
+                <h3>Medium Priority</h3>
+              </div>
+              <ul class="quadrant-task-list" id="quadrant-q3"></ul>
+            </div>
+
+            <!-- Quadrant 4: Neither Urgent nor Important -->
+            <div class="matrix-quadrant q4" data-quadrant="low">
+              <div class="quadrant-header">
+                <span class="quad-badge q4-badge">Q4: DON'T DO</span>
+                <h3>Low Priority</h3>
+              </div>
+              <ul class="quadrant-task-list" id="quadrant-q4"></ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- VIEW 3: Analytics & Productivity Dashboard -->
+        <div id="view-analytics-container" class="view-container hidden">
+          <div class="analytics-header">
+            <h2><i class="fa-solid fa-chart-line"></i> Productivity Insights & Analytics</h2>
+            <p>Track your task velocity, category breakdown, and completion distribution.</p>
+          </div>
+
+          <div class="analytics-grid">
+            <!-- Metric Cards -->
+            <div class="analytics-metric-card card">
+              <div class="metric-icon indigo-glow"><i class="fa-solid fa-circle-check"></i></div>
+              <div class="metric-data">
+                <span class="metric-label">Completed Rate</span>
+                <h3 id="analytics-rate">0%</h3>
+              </div>
+            </div>
+
+            <div class="analytics-metric-card card">
+              <div class="metric-icon amber-glow"><i class="fa-solid fa-list-check"></i></div>
+              <div class="metric-data">
+                <span class="metric-label">Active Backlog</span>
+                <h3 id="analytics-active-count">0</h3>
+              </div>
+            </div>
+
+            <div class="analytics-metric-card card">
+              <div class="metric-icon emerald-glow"><i class="fa-solid fa-fire"></i></div>
+              <div class="metric-data">
+                <span class="metric-label">Productivity Streak</span>
+                <h3 id="analytics-streak">1 Days</h3>
+              </div>
+            </div>
+
+            <!-- Category Distribution Visual Bars -->
+            <div class="analytics-chart-card card span-2">
+              <h3><i class="fa-solid fa-tags"></i> Task Distribution by Category</h3>
+              <div id="category-analytics-bars" class="category-bars-wrapper"></div>
+            </div>
+
+            <!-- Priority Distribution Bars -->
+            <div class="analytics-chart-card card span-1">
+              <h3><i class="fa-solid fa-layer-group"></i> Priority Breakdown</h3>
+              <div id="priority-analytics-bars" class="priority-bars-wrapper"></div>
+            </div>
+          </div>
+        </div>
+
+      </main>
+
+    </div> <!-- /main-layout -->
+
+    <!-- Pomodoro Focus Timer Modal / Floating Card -->
+    <div id="pomodoro-modal" class="modal-overlay hidden" aria-hidden="true">
+      <div class="modal-card small-modal card pomodoro-modal-card">
+        <div class="modal-header">
+          <h3><i class="fa-solid fa-stopwatch text-accent"></i> Focus Pomodoro Timer</h3>
+          <button id="close-pomodoro-btn" class="icon-btn"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="pomodoro-body">
+          <div class="pomo-modes">
+            <button class="pomo-mode-btn active" data-time="1500">Focus (25m)</button>
+            <button class="pomo-mode-btn" data-time="300">Short Break (5m)</button>
+            <button class="pomo-mode-btn" data-time="900">Long Break (15m)</button>
+          </div>
+
+          <div class="timer-display" id="timer-display-time">25:00</div>
+          <p class="timer-status-text" id="timer-status-text">Ready to focus?</p>
+
+          <div class="timer-controls">
+            <button id="start-pomo-btn" class="primary-btn timer-btn"><i class="fa-solid fa-play"></i> Start Session</button>
+            <button id="reset-pomo-btn" class="secondary-btn timer-btn"><i class="fa-solid fa-rotate-left"></i> Reset</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Edit / Create Task Modal -->
+    <div id="task-modal" class="modal-overlay hidden" aria-hidden="true">
+      <div class="modal-card card" role="dialog" aria-labelledby="modal-title">
+        <div class="modal-header">
+          <h3 id="modal-title"><i class="fa-solid fa-pen-to-square"></i> Edit Task</h3>
+          <button id="close-modal-btn" class="icon-btn" aria-label="Close Modal">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <form id="modal-task-form" class="modal-form">
+          <input type="hidden" id="modal-task-id">
+          
+          <div class="form-group">
+            <label for="modal-task-title">Task Title <span class="required">*</span></label>
+            <input type="text" id="modal-task-title" required placeholder="What needs to be done?" autocomplete="off">
+          </div>
+
+          <div class="form-group">
+            <label for="modal-task-desc">Description & Notes</label>
+            <textarea id="modal-task-desc" rows="3" placeholder="Add extra details, URLs, or notes..."></textarea>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group flex-1">
+              <label for="modal-task-category">Category</label>
+              <select id="modal-task-category"></select>
+            </div>
+
+            <div class="form-group flex-1">
+              <label for="modal-task-priority">Priority</label>
+              <select id="modal-task-priority">
+                <option value="low">Low Priority</option>
+                <option value="medium">Medium Priority</option>
+                <option value="high">High Priority</option>
+              </select>
+            </div>
+
+            <div class="form-group flex-1">
+              <label for="modal-task-date">Due Date</label>
+              <input type="date" id="modal-task-date">
+            </div>
+          </div>
+
+          <!-- Subtasks Checklist Section inside Modal -->
+          <div class="form-group subtasks-modal-section">
+            <label>Subtasks / Checklist</label>
+            <div class="subtask-input-group">
+              <input type="text" id="modal-subtask-input" placeholder="Add a subtask and press Enter...">
+              <button type="button" id="add-modal-subtask-btn" class="secondary-btn small-btn">Add</button>
+            </div>
+            <ul id="modal-subtask-list" class="modal-subtask-list"></ul>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" id="cancel-modal-btn" class="ghost-btn">Cancel</button>
+            <button type="submit" class="primary-btn">Save Task</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Category Modal -->
+    <div id="category-modal" class="modal-overlay hidden" aria-hidden="true">
+      <div class="modal-card small-modal card">
+        <div class="modal-header">
+          <h3><i class="fa-solid fa-tags"></i> Add Custom Category</h3>
+          <button id="close-category-modal-btn" class="icon-btn"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <form id="category-form" class="modal-form">
+          <div class="form-group">
+            <label for="cat-name-input">Category Name</label>
+            <input type="text" id="cat-name-input" placeholder="e.g. Health, Finance, Projects" required autocomplete="off">
+          </div>
+          <div class="form-group">
+            <label for="cat-color-input">Color Tag</label>
+            <div class="color-picker-grid" id="cat-color-picker">
+              <div class="color-option selected" data-color="#6366f1" style="background: #6366f1;"></div>
+              <div class="color-option" data-color="#ec4899" style="background: #ec4899;"></div>
+              <div class="color-option" data-color="#10b981" style="background: #10b981;"></div>
+              <div class="color-option" data-color="#f59e0b" style="background: #f59e0b;"></div>
+              <div class="color-option" data-color="#8b5cf6" style="background: #8b5cf6;"></div>
+              <div class="color-option" data-color="#06b6d4" style="background: #06b6d4;"></div>
+              <div class="color-option" data-color="#ef4444" style="background: #ef4444;"></div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" id="cancel-cat-btn" class="ghost-btn">Cancel</button>
+            <button type="submit" class="primary-btn">Create Category</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  </div> <!-- /app-container -->
+
+  <script src="app.js"></script>
+</body>
+</html>
